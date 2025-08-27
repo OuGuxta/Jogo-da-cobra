@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.2/p5.min.js"></script>
+</head>
+<body>
+<script>
+let snake;
+let food;
+let gridSize = 20;
+let cols, rows;
+let score = 0;
+let gameOver = false;
+
+function setup() {
+  createCanvas(400, 400);
+  cols = width / gridSize;
+  rows = height / gridSize;
+  frameRate(10);
+  snake = new Snake();
+  food = createFood();
+}
+
+function draw() {
+  background(0);
+  if (!gameOver) {
+    snake.update();
+    if (snake.checkCollision()) {
+      gameOver = true;
+    }
+    if (snake.eat(food)) {
+      score += 10;
+      food = createFood();
+    }
+    snake.show();
+    fill(255, 0, 0);
+    rect(food.x, food.y, gridSize, gridSize);
+  }
+  textSize(20);
+  fill(255);
+  text(`Score: ${score}`, 10, 20);
+  if (gameOver) {
+    textSize(30);
+    textAlign(CENTER, CENTER);
+    text("Game Over", width / 2, height / 2);
+    text(`Final Score: ${score}`, width / 2, height / 2 + 40);
+  }
+}
+
+function keyPressed() {
+  if (gameOver && key === ' ') {
+    // Reiniciar o jogo ao pressionar espaço
+    snake = new Snake();
+    food = createFood();
+    score = 0;
+    gameOver = false;
+  }
+  if (!gameOver) {
+    if (keyCode === UP_ARROW && snake.yspeed !== 1) {
+      snake.dir(0, -1);
+    } else if (keyCode === DOWN_ARROW && snake.yspeed !== -1) {
+      snake.dir(0, 1);
+    } else if (keyCode === LEFT_ARROW && snake.xspeed !== 1) {
+      snake.dir(-1, 0);
+    } else if (keyCode === RIGHT_ARROW && snake.xspeed !== -1) {
+      snake.dir(1, 0);
+    }
+  }
+}
+
+function createFood() {
+  let x = floor(random(cols)) * gridSize;
+  let y = floor(random(rows)) * gridSize;
+  return createVector(x, y);
+}
+
+class Snake {
+  constructor() {
+    this.body = [];
+    this.body[0] = createVector(floor(cols / 2) * gridSize, floor(rows / 2) * gridSize);
+    this.xspeed = 1;
+    this.yspeed = 0;
+  }
+
+  dir(x, y) {
+    this.xspeed = x;
+    this.yspeed = y;
+  }
+
+  update() {
+    let head = this.body[0].copy();
+    this.body.unshift(createVector(head.x + this.xspeed * gridSize, head.y + this.yspeed * gridSize));
+    this.body.pop();
+  }
+
+  eat(food) {
+    let head = this.body[0];
+    if (head.x === food.x && head.y === food.y) {
+      this.body.push(this.body[this.body.length - 1].copy());
+      return true;
+    }
+    return false;
+  }
+
+  checkCollision() {
+    let head = this.body[0];
+    // Colisão com as bordas
+    if (head.x < 0 || head.x >= width || head.y < 0 || head.y >= height) {
+      return true;
+    }
+    // Colisão com o próprio corpo
+    for (let i = 1; i < this.body.length; i++) {
+      if (head.x === this.body[i].x && head.y === this.body[i].y) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  show() {
+    fill(0, 255, 0); // Cobra verde
+    for (let segment of this.body) {
+      rect(segment.x, segment.y, gridSize, gridSize);
+    }
+  }
+}
+</script>
+</body>
+</html>
